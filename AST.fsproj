@@ -1,0 +1,125 @@
+namespace DaoFP
+
+module AST =
+    // 5 элементов (типы данных) - У-син
+    type Element =
+        | Wood    // 木 - Int
+        | Fire    // 火 - Bool
+        | Earth   // 土 - String
+        | Metal   // 金 - List
+        | Water   // 水 - Function
+
+    // 8 триграмм Ба-гуа (базовые комбинаторы)
+    type Trigram =
+        | Qian  // ☰ 乾 - Небо (S комбинатор, творческая сила)
+        | Kun   // ☷ 坤 - Земля (K комбинатор, принятие)
+        | Zhen  // ☳ 震 - Гром (I комбинатор, пробуждение)
+        | Xun   // ☴ 巽 - Ветер (B композиция, проникновение)
+        | Kan   // ☵ 坎 - Вода (C перестановка, течение)
+        | Li    // ☲ 離 - Огонь (W дублирование, сияние)
+        | Gen   // ☶ 艮 - Гора (Y рекурсия, неподвижность)
+        | Dui   // ☱ 兌 - Озеро (отражение, метапрограммирование)
+
+    // 5 древних мудрецов (встроенные функции)
+    type Sage =
+        | FuXi     // 伏羲 - сложение и вычитание
+        | NuWa     // 女媧 - умножение и деление
+        | ShenNong // 神農 - сравнение
+        | HuangDi  // 黃帝 - логические операции
+        | LaoZi    // 老子 - ввод/вывод
+
+    // Выражения языка
+    type Expr =
+        | Primitive of Trigram             // 8 базовых триграмм
+        | SageArt of Sage                  // искусство мудрецов
+        | Integer of int                   // целое число
+        | Boolean of bool                  // истина/ложь
+        | String of string                 // строка-свиток
+        | Symbol of string                 // именованная сущность
+        | Flow of Expr * Expr             // поток ци: f ⟐ x (применение)
+        | Harmony of Expr list            // гармония выражений
+        | DragonScroll of Expr list       // список-дракон [1, 2, 3]
+        | YinYang of Expr * Expr * Expr   // инь-ян выбор (if)
+        | Naming of string * Expr * Expr  // наречение имени (let)
+        | EternalNaming of string * Expr * Expr  // вечное имя (letrec)
+        | Void                            // пустота (nil)
+
+    // Значения времени выполнения
+    type Value =
+        | VInt of int
+        | VBool of bool
+        | VString of string
+        | VList of Value list
+        | VFunc of (Value -> Value)
+        | VPrim of string
+        | VVoid
+
+    // Свиток знаний (окружение)
+    type Scroll = Map<string, Value>
+
+    // --- Каллиграфия: красивая печать выражений ---
+
+    let trigramName t =
+        match t with
+        | Qian -> "☰"  // Небо/S
+        | Kun  -> "☷"  // Земля/K
+        | Zhen -> "☳"  // Гром/I
+        | Xun  -> "☴"  // Ветер/B
+        | Kan  -> "☵"  // Вода/C
+        | Li   -> "☲"  // Огонь/W
+        | Gen  -> "☶"  // Гора/Y
+        | Dui  -> "☱"  // Озеро
+
+    let trigramMeaning t =
+        match t with
+        | Qian -> "Небо" | Kun -> "Земля" | Zhen -> "Гром" | Xun -> "Ветер"
+        | Kan -> "Вода" | Li -> "Огонь" | Gen -> "Гора" | Dui -> "Озеро"
+
+    let sageName s =
+        match s with
+        | FuXi     -> "伏羲"  // сложение
+        | NuWa     -> "女媧"  // умножение
+        | ShenNong -> "神農"  // сравнение
+        | HuangDi  -> "黃帝"  // логика
+        | LaoZi    -> "老子"  // IO
+
+    let rec calligraphy e =
+        match e with
+        | Primitive t ->
+            sprintf "%s(%s)" (trigramName t) (trigramMeaning t)
+        | SageArt s ->
+            sageName s
+        | Integer n ->
+            string n
+        | Boolean b ->
+            if b then "陽" else "陰"
+        | String s ->
+            sprintf "「%s」" s
+        | Symbol x ->
+            x
+        | Flow(e1, e2) ->
+            sprintf "(%s ⟐ %s)" (calligraphy e1) (calligraphy e2)
+        | Harmony es ->
+            sprintf "⟨%s⟩" (es |> List.map calligraphy |> String.concat " ")
+        | DragonScroll es ->
+            sprintf "[%s]" (es |> List.map calligraphy |> String.concat " ")
+        | YinYang(c, t, e) ->
+            sprintf "☯(%s ? %s : %s)" (calligraphy c) (calligraphy t) (calligraphy e)
+        | Naming(x, e1, e2) ->
+            sprintf "道 %s = %s 德 %s" x (calligraphy e1) (calligraphy e2)
+        | EternalNaming(x, e1, e2) ->
+            sprintf "常道 %s = %s 常德 %s" x (calligraphy e1) (calligraphy e2)
+        | Void ->
+            "虛"
+
+    // Печать значений
+    let rec displayValue v =
+        match v with
+        | VInt n    -> string n
+        | VBool b   -> if b then "陽" else "陰"
+        | VString s -> s
+        | VList vs  ->
+            sprintf "[%s]" (vs |> List.map displayValue |> String.concat " ")
+        | VFunc _   -> "☯"
+        | VPrim p   -> p
+        | VVoid     -> "虛"
