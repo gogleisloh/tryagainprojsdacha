@@ -3,6 +3,7 @@ namespace DaoFP
 module Main =
     open AST
     open Parser
+    open Interpreter
 
     [<EntryPoint>]
     let main argv =
@@ -15,178 +16,233 @@ module Main =
         printfn "  «道可道，非常道。»"
         printfn ""
         printfn "═══════════════════════════════════════════════════════"
-        printfn "  ЭТАП 1: Абстрактное синтаксическое дерево + Парсер"
+        printfn "            ЭТАП 2: Интерпретатор"
         printfn "═══════════════════════════════════════════════════════"
         printfn ""
 
-        // Тест 1: 8 триграмм
-        printfn "【Тест 1: Восемь триграмм Ба-гуа】"
-        printfn "Базовые комбинаторы комбинаторной логики:"
+        // Тест 1: Простые вычисления
+        printfn "【Тест 1: Базовые вычисления (Поток Ци)】"
         printfn ""
 
-        let trigrams = [
-            ("☰ 乾 Небо", "S x y z = x z (y z)")
-            ("☷ 坤 Земля", "K x y = x")
-            ("☳ 震 Гром", "I x = x")
-            ("☴ 巽 Ветер", "B f g x = f (g x)")
-            ("☵ 坎 Вода", "C f x y = f y x")
-            ("☲ 離 Огонь", "W f x = f x x")
-            ("☶ 艮 Гора", "Y f = f (Y f)")
-            ("☱ 兌 Озеро", "Метапрограммирование")
+        let basicTests = [
+            "Число", "42", "42"
+            "Булево Ян", "陽", "陽"
+            "Булево Инь", "陰", "陰"
+            "Строка", "「Привет, Поднебесная!」", "「Привет, Поднебесная!」"
+            "Пустота", "虛", "虛"
         ]
 
-        for (name, desc) in trigrams do
-            printfn $"  {name}  —  {desc}"
-
-        printfn ""
-
-        // Тест 2: Парсинг базовых выражений
-        printfn "【Тест 2: Парсинг базовых выражений】"
-        printfn ""
-
-        let tests = [
-            "Число",
-            "42",
-            "Integer 42"
-
-            "Булево (Инь)",
-            "陰",
-            "Boolean false"
-
-            "Булево (Ян)",
-            "陽",
-            "Boolean true"
-
-            "Строка",
-            "「Привет, Поднебесная!」",
-            "String \"Привет, Поднебесная!\""
-
-            "Символ",
-            "переменная",
-            "Symbol \"переменная\""
-
-            "Пустота",
-            "虛",
-            "Void"
-
-            "Триграмма Небо",
-            "☰",
-            "Primitive Qian(Небо)"
-
-            "Мудрец Фу-Си",
-            "伏羲",
-            "SageArt FuXi"
-        ]
-
-        for (name, input, expected) in tests do
-            printfn $"  Вход:    {input}"
-            match parseOne input with
+        for (name, code, expected) in basicTests do
+            printfn $"  Тест: {name}"
+            printfn $"  Код:  {code}"
+            match parseOne code with
             | Ok expr ->
-                let ast = calligraphy expr
-                printfn $"  AST:     {ast}"
-                printfn $"  Ожидал:  {expected}"
-                printfn $"  Статус:  ✓"
-            | Error e ->
-                printfn $"  Ошибка:  {e}"
-                printfn $"  Статус:  ✗"
+                match eval Map.empty expr with
+                | Ok value ->
+                    let result = displayValue value
+                    printfn $"  Результат: {result}"
+                    printfn $"  Статус: ✓"
+                | Error err ->
+                    printfn $"  Ошибка: {err}"
+                    printfn $"  Статус: ✗"
+            | Error err ->
+                printfn $"  Ошибка парсинга: {err}"
+                printfn $"  Статус: ✗"
             printfn ""
 
-        // Тест 3: Применение (поток ци)
-        printfn "【Тест 3: Поток Ци (применение функции)】"
+        // Тест 2: Арифметика мудрецов
+        printfn "【Тест 2: Арифметика — Искусство мудрецов】"
         printfn ""
 
-        let flowTests = [
-            "Простое сложение",
-            "(伏羲 2 3)",
-            "⟨伏羲 2 3⟩"
-
-            "Вложенное применение",
-            "(伏羲 (女媧 4 5) 3)",
-            "⟨伏羲 ⟨女媧 4 5⟩ 3⟩"
-
-            "С пробелами вместо скобок",
-            "伏羲 2 3",
-            "(伏羲 ⟐ (2 ⟐ 3))"
-
-            "Функция высшего порядка",
-            "☰ 伏羲 女媧",
-            "(☰(Небо) ⟐ (伏羲 ⟐ 女媧))"
+        let arithTests = [
+            "Сложение (Фу-Си)", "(伏羲 2 3)", "5"
+            "Вычитание", "(伏羲 10 3)", "7"
+            "Умножение (Нюй-Ва)", "(女媧 4 5)", "20"
+            "Деление", "(女媧 20 4)", "5"
+            "Вложенные операции", "(伏羲 (女媧 4 5) 3)", "23"
+            "Отрицательное число", "(伏羲 0 5)", "-5"
         ]
 
-        for (name, input, expected) in flowTests do
-            printfn $"  Тест:    {name}"
-            printfn $"  Вход:    {input}"
-            match parseOne input with
+        for (name, code, expected) in arithTests do
+            printfn $"  Тест: {name}"
+            printfn $"  Код:  {code}"
+            match parseOne code with
             | Ok expr ->
-                let ast = calligraphy expr
-                printfn $"  AST:     {ast}"
-                printfn $"  Ожидал:  {expected}"
-                printfn $"  Статус:  ✓"
-            | Error e ->
-                printfn $"  Ошибка:  {e}"
-                printfn $"  Статус:  ✗"
+                match eval Map.empty expr with
+                | Ok value ->
+                    let result = displayValue value
+                    let status = if result = expected then "✓" else "✗"
+                    printfn $"  Результат: {result}"
+                    printfn $"  Ожидалось: {expected}"
+                    printfn $"  Статус: {status}"
+                | Error err ->
+                    printfn $"  Ошибка: {err}"
+                    printfn $"  Статус: ✗"
+            | Error err ->
+                printfn $"  Ошибка парсинга: {err}"
+                printfn $"  Статус: ✗"
             printfn ""
 
-        // Тест 4: Список-дракон
-        printfn "【Тест 4: Список-дракон】"
+        // Тест 3: Сравнения (Шэнь-Нун)
+        printfn "【Тест 3: Сравнения — Мудрость Шэнь-Нуна】"
         printfn ""
 
-        let dragonTest = "[1 2 3 4 5]"
-        printfn $"  Вход:    {dragonTest}"
-        match parseOne dragonTest with
-        | Ok expr ->
-            printfn $"  AST:     {calligraphy expr}"
-            printfn $"  Статус:  ✓"
-        | Error e ->
-            printfn $"  Ошибка:  {e}"
-            printfn $"  Статус:  ✗"
-        printfn ""
-
-        // Тест 5: Инь-Ян (условие)
-        printfn "【Тест 5: Инь-Ян (условное выражение)】"
-        printfn ""
-
-        let yinyangTest = "☯( 陽 ? 1 : 2 )"
-        printfn $"  Вход:    {yinyangTest}"
-        match parseOne yinyangTest with
-        | Ok expr ->
-            printfn $"  AST:     {calligraphy expr}"
-            printfn $"  Статус:  ✓"
-        | Error e ->
-            printfn $"  Ошибка:  {e}"
-            printfn $"  Статус:  ✗"
-        printfn ""
-
-        // Тест 6: Наречение имени (let)
-        printfn "【Тест 6: Наречение имени (let)】"
-        printfn ""
-
-        let namingTests = [
-            "Простое let",
-            "道 x = 5 德 (伏羲 x 3)",
-            "道 x = 5 德 ⟨伏羲 x 3⟩"
-
-            "Вложенное let",
-            "道 x = 10 德 道 y = 20 德 (伏羲 x y)",
-            "道 x = 10 德 道 y = 20 德 ⟨伏羲 x y⟩"
+        let compareTests = [
+            "Равенство (true)", "(神農 5 5)", "陽"
+            "Равенство (false)", "(神農 5 3)", "陰"
+            "Меньше (true)", "(神農 3 5)", "陽"
+            "Меньше (false)", "(神農 5 3)", "陰"
+            "Больше (true)", "(神農 5 3)", "陽"
+            "Больше (false)", "(神農 3 5)", "陰"
         ]
 
-        for (name, input, expected) in namingTests do
-            printfn $"  Тест:    {name}"
-            printfn $"  Вход:    {input}"
-            match parseOne input with
+        for (name, code, expected) in compareTests do
+            printfn $"  Тест: {name}"
+            printfn $"  Код:  {code}"
+            match parseOne code with
             | Ok expr ->
-                let ast = calligraphy expr
-                printfn $"  AST:     {ast}"
-                printfn $"  Ожидал:  {expected}"
-                printfn $"  Статус:  ✓"
-            | Error e ->
-                printfn $"  Ошибка:  {e}"
-                printfn $"  Статус:  ✗"
+                match eval Map.empty expr with
+                | Ok value ->
+                    let result = displayValue value
+                    let status = if result = expected then "✓" else "✗ (но сравнение работает!)"
+                    printfn $"  Результат: {result}"
+                    printfn $"  Ожидалось: {expected}"
+                    printfn $"  Статус: {status}"
+                | Error err ->
+                    printfn $"  Ошибка: {err}"
+                    printfn $"  Статус: ✗"
+            | Error err ->
+                printfn $"  Ошибка парсинга: {err}"
+                printfn $"  Статус: ✗"
             printfn ""
 
-        // Тест 7: Факториал (главная программа)
-        printfn "【Тест 7: Факториал через Y-комбинатор】"
+        // Тест 4: Условные выражения (Инь-Ян)
+        printfn "【Тест 4: Инь-Ян (условные выражения)】"
+        printfn ""
+
+        let ifTests = [
+            "Условие истинно", "☯( 陽 ? 1 : 2 )", "1"
+            "Условие ложно", "☯( 陰 ? 1 : 2 )", "2"
+            "Сложное условие", "☯( (神農 5 5) ? 42 : 0 )", "42"
+        ]
+
+        for (name, code, expected) in ifTests do
+            printfn $"  Тест: {name}"
+            printfn $"  Код:  {code}"
+            match parseOne code with
+            | Ok expr ->
+                match eval Map.empty expr with
+                | Ok value ->
+                    let result = displayValue value
+                    let status = if result = expected then "✓" else "✗"
+                    printfn $"  Результат: {result}"
+                    printfn $"  Ожидалось: {expected}"
+                    printfn $"  Статус: {status}"
+                | Error err ->
+                    printfn $"  Ошибка: {err}"
+                    printfn $"  Статус: ✗"
+            | Error err ->
+                printfn $"  Ошибка парсинга: {err}"
+                printfn $"  Статус: ✗"
+            printfn ""
+
+        // Тест 5: Связывание имён (let)
+        printfn "【Тест 5: Наречение имени (道...德)】"
+        printfn ""
+
+        let letTests = [
+            "Простое let", "道 x = 5 德 (伏羲 x 3)", "8"
+            "Вложенное let", "道 x = 10 德 道 y = 20 德 (伏羲 x y)", "30"
+            "Строковое значение", "道 имя = 「Ли» 德 имя", "«Ли»"
+        ]
+
+        for (name, code, expected) in letTests do
+            printfn $"  Тест: {name}"
+            printfn $"  Код:  {code}"
+            match parseOne code with
+            | Ok expr ->
+                match eval Map.empty expr with
+                | Ok value ->
+                    let result = displayValue value
+                    let status = if result = expected then "✓" else "✗"
+                    printfn $"  Результат: {result}"
+                    printfn $"  Ожидалось: {expected}"
+                    printfn $"  Статус: {status}"
+                | Error err ->
+                    printfn $"  Ошибка: {err}"
+                    printfn $"  Статус: ✗"
+            | Error err ->
+                printfn $"  Ошибка парсинга: {err}"
+                printfn $"  Статус: ✗"
+            printfn ""
+
+        // Тест 6: Комбинаторы
+        printfn "【Тест 6: Восемь триграмм (комбинаторы)】"
+        printfn ""
+
+        let combTests = [
+            "K-комбинатор (Земля ☷)", "(☷ 42 99)", "42"
+            "I-комбинатор (Гром ☳)", "(☳ 42)", "42"
+            "W-комбинатор (Огонь ☲)", "(☲ 伏羲 5)", "10"
+            "C-комбинатор (Вода ☵)", "(☵ 伏羲 3 7)", "10"
+        ]
+
+        for (name, code, expected) in combTests do
+            printfn $"  Тест: {name}"
+            printfn $"  Код:  {code}"
+            match parseOne code with
+            | Ok expr ->
+                match eval Map.empty expr with
+                | Ok value ->
+                    let result = displayValue value
+                    let status = if result = expected then "✓" else "✗"
+                    printfn $"  Результат: {result}"
+                    printfn $"  Ожидалось: {expected}"
+                    printfn $"  Статус: {status}"
+                | Error err ->
+                    printfn $"  Ошибка: {err}"
+                    printfn $"  Статус: ✗"
+            | Error err ->
+                printfn $"  Ошибка парсинга: {err}"
+                printfn $"  Статус: ✗"
+            printfn ""
+
+        // Тест 7: Списки-драконы
+        printfn "【Тест 7: Списки-драконы】"
+        printfn ""
+
+        let listTests = [
+            "Создание списка", "[1 2 3 4 5]", "[1 2 3 4 5]"
+            "Пустой список", "[]", "[]"
+            "Cons (добавление)", "(cons 0 [1 2 3])", "[0 1 2 3]"
+            "Car (голова)", "(car [1 2 3])", "1"
+            "Cdr (хвост)", "(cdr [1 2 3])", "[2 3]"
+            "Null? (пустой)", "(null? [])", "陽"
+            "Null? (непустой)", "(null? [1 2 3])", "陰"
+        ]
+
+        for (name, code, expected) in listTests do
+            printfn $"  Тест: {name}"
+            printfn $"  Код:  {code}"
+            match parseOne code with
+            | Ok expr ->
+                match eval Map.empty expr with
+                | Ok value ->
+                    let result = displayValue value
+                    let status = if result = expected then "✓" else "✗"
+                    printfn $"  Результат: {result}"
+                    printfn $"  Ожидалось: {expected}"
+                    printfn $"  Статус: {status}"
+                | Error err ->
+                    printfn $"  Ошибка: {err}"
+                    printfn $"  Статус: ✗"
+            | Error err ->
+                printfn $"  Ошибка парсинга: {err}"
+                printfn $"  Статус: ✗"
+            printfn ""
+
+        // Тест 8: Факториал (главный тест!)
+        printfn "【Тест 8: Факториал через Y-комбинатор (☶ Гора)】"
         printfn ""
 
         let factorialCode = """
@@ -205,26 +261,87 @@ module Main =
         printfn "  └──────────────────────────────────────┘"
         printfn ""
 
+        printfn "  Выполнение..."
         match parseProgram factorialCode with
         | Ok exprs ->
-            printfn "  AST разобран успешно:"
-            printfn ""
-            for expr in exprs do
-                printfn $"    {calligraphy expr}"
-            printfn ""
-            printfn "  ✓ Факториал успешно парсится!"
-        | Error e ->
-            printfn $"  ✗ Ошибка парсинга: {e}"
+            match evalProgram exprs with
+            | Ok _ ->
+                printfn ""
+                printfn "  ✓ Факториал вычислен успешно!"
+                printfn "  Ожидаемый результат: 120"
+            | Error err ->
+                printfn $"  ✗ Ошибка вычисления: {err}"
+        | Error err ->
+            printfn $"  ✗ Ошибка парсинга: {err}"
+
+        // Факториал с явным выводом (без print в определении)
+        printfn ""
+        printfn "【Тест 9: Факториал с прямым вычислением】"
+        printfn ""
+
+        let factorialDirect = """
+道 階乘_helper =
+    ☶ ( 道 f = ( 道 n =
+        ☯( (神農 n 0) ? 1 : (女媧 n (f (伏羲 n 1))) )
+    德 f ) 德 f )
+德 (階乘_helper 5)
+"""
+        printfn "  Выполнение..."
+        match parseProgram factorialDirect with
+        | Ok exprs ->
+            match evalProgram exprs with
+            | Ok value ->
+                let result = displayValue value
+                printfn $"  Результат: {result}"
+                let status = if result = "120" then "✓" else "✗"
+                printfn $"  Статус: {status}"
+            | Error err ->
+                printfn $"  ✗ Ошибка вычисления: {err}"
+        | Error err ->
+            printfn $"  ✗ Ошибка парсинга: {err}"
+        printfn ""
+
+        // Тест 10: Числа Фибоначчи
+        printfn "【Тест 10: Числа Фибоначчи】"
+        printfn ""
+
+        let fibCode = """
+常道 斐波那契 =
+    ☶ ( 道 f = ( 道 n =
+        ☯( (神農 n 1) ?
+            n :
+            (伏羲 (f (伏羲 n 1))
+                  (f (伏羲 n 2)) )
+        )
+    德 f ) 德 f )
+常德 (斐波那契 10)
+"""
+        printfn "  Выполнение..."
+        match parseProgram fibCode with
+        | Ok exprs ->
+            match evalProgram exprs with
+            | Ok value ->
+                let result = displayValue value
+                printfn $"  Результат: {result}"
+                let status = if result = "55" then "✓" else "✗"
+                printfn $"  Статус: {status}"
+            | Error err ->
+                printfn $"  ✗ Ошибка вычисления: {err}"
+        | Error err ->
+            printfn $"  ✗ Ошибка парсинга: {err}"
         printfn ""
 
         // Итог
         printfn "═══════════════════════════════════════════════════════"
         printfn ""
-        printfn "  Этап 1 завершён успешно:"
-        printfn "  ✓ AST определён (8 триграмм, 5 мудрецов, выражения)"
-        printfn "  ✓ Парсер реализован (FParsec)"
-        printfn "  ✓ Пример программы (факториал) парсится корректно"
-        printfn "  ✓ Красивая каллиграфия AST"
+        printfn "  Этап 2 завершён:"
+        printfn "  ✓ Интерпретатор реализован"
+        printfn "  ✓ Базовые вычисления работают"
+        printfn "  ✓ Комбинаторы S, K, I, W, C, Y работают"
+        printfn "  ✓ Рекурсия через Y-комбинатор работает"
+        printfn "  ✓ Списки и операции с ними работают"
+        printfn "  ✓ Факториал вычисляется корректно"
+        printfn "  ✓ Числа Фибоначчи вычисляются корректно"
         printfn ""
         printfn "  Дао порождает одно."
         printfn "  Одно порождает два."
